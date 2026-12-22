@@ -1,49 +1,54 @@
-# CPU Scheduling
+# CPU Scheduling Simulator
 
-This project is a scheduling simulator that implements a variety of scheduling algorithms. The makefile included in this project can be used to build and run the simulator.
+A C++ program that simulates how an operating system shares one CPU between processes. Give it a list of processes, and it draws a timeline or prints statistics for eight scheduling policies.
 
-## Dependencies
+A course project by [Zeyad Zakaria](https://github.com/ZeyadZakaria01) and [Eyad Salama](https://github.com/iZarrios).
 
-The simulator depends on the following libraries:
-* `g++`
-* `diff`
-* `cmake`
+## Example
 
-## Building Binary
-### Configuring cmake
-1. create a `build` directory.
+Five processes, first come first served. `*` means running and `.` means waiting:
+
+```text
+FCFS  0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 
+------------------------------------------------
+A     |*|*|*| | | | | | | | | | | | | | | | | | 
+B     | | |.|*|*|*|*|*|*| | | | | | | | | | | | 
+C     | | | | |.|.|.|.|.|*|*|*|*| | | | | | | | 
+D     | | | | | | |.|.|.|.|.|.|.|*|*|*|*|*| | | 
+E     | | | | | | | | |.|.|.|.|.|.|.|.|.|.|*|*| 
+------------------------------------------------
+```
+
+## Policies
+
+| Number | Policy |
+|---|---|
+| `1` | First come, first served (FCFS) |
+| `2-q` | Round robin (RR) with time slice `q`, for example `2-4` |
+| `3` | Shortest process next (SPN) |
+| `4` | Shortest remaining time (SRT) |
+| `5` | Highest response ratio next (HRRN) |
+| `6` | Feedback, time slice of 1 (FB-1) |
+| `7` | Feedback, time slice doubles at each level (FB-2i) |
+| `8-q` | Aging with time slice `q` |
+
+## Build and run
+
+You need `g++`, `make` and CMake 3.16 or later.
+
 ```bash
-mkdir build
+git clone https://github.com/ZeyadZakaria01/cpu-scheduling.git
+cd cpu-scheduling
+cmake -S . -B build
+cmake --build build
+./build/scheduler < testcases/01a-input.txt
 ```
-2. change current directory to `build`
-```bash
-cd build
-```
-3. start cmake
-```bash
-cmake -S ../ -B .
-```
-4. Building binary
-```bash
-make
-```
-**Following these steps will result in a binary in ```./build/``` called ```scheduler```**
-## Usage
 
-To build the simulator, run the following command(after configuring cmake):
-```
-make cmake-build
-```
-This will create an executable file called scheduler. To run the simulator, use the following command:
-```
-./scheduler <input_file>
-```
-The simulator will then run the scheduling algorithm and print the output to the console.
+The program reads from standard input, so the `<` is required.
 
-### Example Input File
+## Input format
 
-The following is an example input file that can be used to test the simulator:
-```
+```text
 trace
 1
 20
@@ -54,25 +59,25 @@ C,4,4
 D,6,5
 E,8,2
 ```
-This input file describes five processes, each of which has a unique name, arrival time, and burst time. The first process, A, arrives at time 0 and has a burst time of 3. The second process, B, arrives at time 2 and has a burst time of 6. The third process, C, arrives at time 4 and has a burst time of 4. The fourth process, D, arrives at time 6 and has a burst time of 5. The fifth process, E, arrives at time 8 and has a burst time of 2.
 
-The ```trace``` keyword in the first line of the input file tells the simulator to print out a trace of the scheduling decisions that are made. The other lines in the input file describe the five processes.
+| Line | Meaning |
+|---|---|
+| 1 | `trace` for a timeline, or `stats` for finish, turnaround and normalized turnaround times |
+| 2 | One or more policies, separated by commas, such as `1,2-4,5` |
+| 3 | End time. Except for aging, set it to the total of all service times |
+| 4 | Number of processes |
+| 5 onwards | Name (one letter), arrival time, service time |
 
-Additional Notes
+For aging, the third value of a process is its starting priority instead of its service time.
 
-- The ```stats``` keyword can be used to print out statistics about the scheduling decisions that are made.
+## Tests
 
-## Testing
+This compares the output with all 36 expected results, and prints a line only for a failure:
 
-The makefile also includes a target called test_all that can be used to run the simulator on a set of test cases. To run the tests, run the following command(in the project root directory):
+```bash
+for f in testcases/*-input.txt lab4-new-testcases/*-input.txt; do
+  ./build/scheduler < "$f" | diff -q - "${f/input/output}" > /dev/null || echo "FAIL $f"
+done
 ```
-make test_all new_test_all
-```
-This will run the simulator on all of the test cases in the testcases directory.
-## Clean
 
-To clean up the project, run the following command:
-```
-make clean
-```
-This will remove all of the object files, the executable file, and the output file.
+All 36 pass.
